@@ -71,6 +71,7 @@ pub struct App {
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let settings = AppSettings::load();
+        cc.egui_ctx.set_visuals(egui::Visuals::dark());
         let mut fonts = FontManager::new();
         fonts.apply_to_context(&cc.egui_ctx);
 
@@ -116,6 +117,7 @@ impl App {
                 self.loaded_image = Some(loaded);
                 self.settings.conversion.app_mode = AppMode::Image;
                 self.settings.last_input_path = Some(path.to_string_lossy().to_string());
+                self.settings.save();
                 self.recompute_image_ascii();
                 self.video_decoder = None;
                 self.video_preview = None;
