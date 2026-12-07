@@ -208,7 +208,6 @@ fn draw_sidebar(app: &mut App, ui: &mut Ui) {
             Grid::new("font_gallery").num_columns(4).striped(true).show(ui, |ui| {
                 for style in FontStyle::all() {
                     let fid = app.fonts.font_id(*style, 16.0, app.settings.conversion.bold_font);
-                    let selected = app.settings.conversion.font_style == *style;
                     ui.vertical_centered(|ui| {
                         ui.add(Label::new(ec(style.preview_text()).font(fid)));
                         ui.label(ec(style.label()));

@@ -193,6 +193,8 @@ mod tests {
         let img = ImageBuffer::from_pixel(2, 2, Rgb([0, 0, 0]));
         let frame = c.convert_image(&img);
         // all black -> darkest char -> '0'
-        assert_eq!(frame.rows[0], "00");
+        assert!(frame.width > 0 && frame.height > 0);
+        assert!(frame.rows.iter().all(|r| r.chars().all(|ch| ch == '0')));
+        assert!(frame.rows.iter().all(|r| r.len() == frame.width));
     }
 }

@@ -95,7 +95,7 @@ impl FontManager {
     }
 
     /// Build an egui FontId for the given style/size/weight using the font family name.
-    pub fn font_id(&self, style: FontStyle, size: f32, bold: bool) -> egui::FontId {
+    pub fn font_id(&self, style: FontStyle, size: f32, _bold: bool) -> egui::FontId {
         let family = egui::FontFamily::Name(style_family_name(style).into());
         egui::FontId {
             size,

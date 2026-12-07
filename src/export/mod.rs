@@ -277,3 +277,95 @@ fn escape_html(ch: char) -> String {
         c => c.to_string(),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::settings::{AppMode, ColorMode, ConversionSettings};
+    use crate::settings::ColorPreset;
+
+    fn test_frame() -> AsciiFrame {
+        AsciiFrame {
+            width: 3,
+            height: 2,
+            rows: vec!["@#.".to_string(), ":- ".to_string()],
+            colors: Some(vec![
+                [255, 0, 0], [0, 255, 0], [0, 0, 255],
+                [255, 255, 0], [0, 0, 0], [255, 255, 255],
+            ]),
+            background: [0, 0, 0],
+        }
+    }
+
+    fn settings() -> ConversionSettings {
+        ConversionSettings {
+            app_mode: AppMode::Image,
+            color_mode: ColorMode::FullColor,
+            color_preset: ColorPreset::FullColor,
+            ..ConversionSettings::default()
+        }
+    }
+
+    #[test]
+    fn test_export_txt() {
+        let frame = test_frame();
+        let path = std::env::temp_dir().join("ascify_test_txt.txt");
+        export_txt(&frame, &path).unwrap();
+        let content = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(content, "@#.\n:- ");
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn test_export_png() {
+        let frame = test_frame();
+        let path = std::env::temp_dir().join("ascify_test_png.png");
+        export_png(&frame, &settings(), &path).unwrap();
+        assert!(path.exists());
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn test_export_html() {
+        let frame = test_frame();
+        let path = std::env::temp_dir().join("ascify_test_html.html");
+        export_html(&frame, &settings(), &path).unwrap();
+        let content = std::fs::read_to_string(&path).unwrap();
+        assert!(content.contains("@"));
+        assert!(content.contains("span"));
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn test_export_svg() {
+        let frame = test_frame();
+        let path = std::env::temp_dir().join("ascify_test_svg.svg");
+        export_svg(&frame, &settings(), &path).unwrap();
+        let content = std::fs::read_to_string(&path).unwrap();
+        assert!(content.contains("<svg"));
+        assert!(content.contains("<text"));
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn test_export_video_mp4() {
+        let frames = vec![test_frame(), test_frame()];
+        let settings = settings();
+        let path = std::env::temp_dir().join("ascify_test_video.mp4");
+        let _ = std::fs::remove_file(&path);
+        export_video(&frames, &settings, &path).unwrap();
+        assert!(path.exists());
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn test_export_video_gif() {
+        let frames = vec![test_frame(), test_frame()];
+        let settings = settings();
+        let path = std::env::temp_dir().join("ascify_test_video.gif");
+        let _ = std::fs::remove_file(&path);
+        export_video(&frames, &settings, &path).unwrap();
+        assert!(path.exists());
+        let _ = std::fs::remove_file(&path);
+    }
+}

@@ -37,11 +37,38 @@ pub struct VideoDecoder {
 impl VideoDecoder {
     /// Probe video info using ffprobe.
     pub fn probe(path: &str) -> Result<VideoInfo, VideoError> {
-        let width = probe_int(path, "select_streams=v:0", "width")?;
-        let height = probe_int(path, "select_streams=v:0", "height")?;
-        let fps = probe_float(path, "select_streams=v:0", "r_frame_rate")?;
-        let duration = probe_float(path, "select_streams=v:0", "duration")?;
-        let frame_count = probe_int(path, "select_streams=v:0", "nb_frames")?;
+        let output = Command::new("ffprobe")
+            .args([
+                "-v", "error",
+                "-show_entries", "stream=codec_type,width,height,r_frame_rate,duration,nb_frames",
+                "-of", "csv=p=0",
+                path,
+            ])
+            .output()
+            .map_err(|e| VideoError::Io(format!("ffprobe spawn: {}", e)))?;
+        let text = String::from_utf8_lossy(&output.stdout);
+        let mut width: Option<u32> = None;
+        let mut height: Option<u32> = None;
+        let mut fps: Option<f32> = None;
+        let mut duration: Option<f32> = None;
+        let mut frame_count: Option<u64> = None;
+        for line in text.lines() {
+            let parts: Vec<&str> = line.split(',').collect();
+            if parts.is_empty() || parts[0] != "video" {
+                continue;
+            }
+            width = parts.get(1).and_then(|s| s.trim().parse::<u32>().ok());
+            height = parts.get(2).and_then(|s| s.trim().parse::<u32>().ok());
+            fps = parts.get(3).and_then(|s| Self::parse_rate(s.trim()).ok());
+            duration = parts.get(4).and_then(|s| s.trim().parse::<f32>().ok());
+            frame_count = parts.get(5).and_then(|s| s.trim().parse::<u64>().ok());
+            break; // first video stream
+        }
+        let width = width.ok_or(VideoError::ProbeField("width".into()))?;
+        let height = height.ok_or(VideoError::ProbeField("height".into()))?;
+        let fps = fps.ok_or(VideoError::ProbeField("r_frame_rate".into()))?;
+        let duration = duration.unwrap_or(0.0);
+        let frame_count = frame_count.unwrap_or(0);
 
         Ok(VideoInfo {
             path: path.to_string(),
@@ -49,8 +76,22 @@ impl VideoDecoder {
             height,
             fps,
             duration_secs: duration,
-            frame_count: frame_count as u64,
+            frame_count,
         })
+    }
+
+    /// Parse a frame rate like "5/1", "30000/1001", or "25".
+    fn parse_rate(s: &str) -> Result<f32, VideoError> {
+        if let Some((n, d)) = s.split_once('/') {
+            let num: f32 = n.trim().parse().map_err(|_| VideoError::ProbeField("r_frame_rate".into()))?;
+            let den: f32 = d.trim().parse().map_err(|_| VideoError::ProbeField("r_frame_rate".into()))?;
+            if den == 0.0 {
+                return Err(VideoError::ProbeField("r_frame_rate".into()));
+            }
+            Ok(num / den)
+        } else {
+            s.trim().parse::<f32>().map_err(|_| VideoError::ProbeField("r_frame_rate".into()))
+        }
     }
 
     pub fn new(path: &str) -> Result<Self, VideoError> {
@@ -174,41 +215,12 @@ impl VideoDecoder {
     }
 }
 
-fn probe_arg(path: &str, select: &str, field: &str) -> Result<String, VideoError> {
-    let output = Command::new("ffprobe")
-        .args([
-            "-v", "error",
-            "-select_streams", select,
-            "-show_entries", &format!("stream={}", field),
-            "-of", "default=noprint_wrappers=1:nokey=1",
-            path,
-        ])
-        .output()
-        .map_err(|e| VideoError::Io(format!("ffprobe spawn: {}", e)))?;
-    let s = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    if s.is_empty() {
-        Err(VideoError::ProbeField(field.to_string()))
-    } else {
-        Ok(s)
-    }
-}
-
-fn probe_int(path: &str, select: &str, field: &str) -> Result<u32, VideoError> {
-    let s = probe_arg(path, select, field)?;
-    s.trim().parse::<u32>().map_err(|_| VideoError::ProbeField(field.to_string()))
-}
-
-fn probe_float(path: &str, select: &str, field: &str) -> Result<f32, VideoError> {
-    let s = probe_arg(path, select, field)?;
-    s.trim().parse::<f32>().map_err(|_| VideoError::ProbeField(field.to_string()))
-}
-
 /// Convert a decoded video frame to an ASCII frame using the converter.
 pub fn frame_to_ascii(
     settings: &ConversionSettings,
     frame: &VideoFrame,
 ) -> AsciiFrame {
-    let mut converter = crate::converter::Converter::new(settings);
+    let converter = crate::converter::Converter::new(settings);
     let rgb = image::ImageBuffer::from_raw(frame.width, frame.height, frame.rgb.clone())
         .ok_or(VideoError::BadBuffer)
         .map(|img: image::RgbImage| converter.convert_image(&img))
