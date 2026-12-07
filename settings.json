@@ -1,0 +1,34 @@
+{
+  "conversion": {
+    "app_mode": "Image",
+    "color_mode": "Monochrome",
+    "color_preset": "Classic",
+    "density_preset": "Medium",
+    "custom_density_count": 16,
+    "character_set": "Classic",
+    "custom_chars": "",
+    "reverse_mapping": false,
+    "font_style": "Terminal",
+    "font_size": 14.0,
+    "bold_font": false,
+    "output_width": 100,
+    "output_height": 50,
+    "preserve_aspect_ratio": true,
+    "char_aspect_ratio": 0.5,
+    "foreground_color": {
+      "r": 255,
+      "g": 255,
+      "b": 255
+    },
+    "background_color": {
+      "r": 0,
+      "g": 0,
+      "b": 0
+    },
+    "video_fps": 10.0,
+    "video_speed": 1.0
+  },
+  "last_input_path": "/run/media/rzzw/STORAGE/IMG_5520-1.jpg",
+  "window_width": 1200.0,
+  "window_height": 800.0
+}

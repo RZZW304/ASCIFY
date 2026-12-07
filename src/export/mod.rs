@@ -1,7 +1,7 @@
 //! Export functionality for ASCII art (images and video).
 
 use crate::converter::AsciiFrame;
-use crate::settings::{AppMode, ConversionSettings, RgbColor};
+use crate::settings::ConversionSettings;
 use image::{ImageBuffer, Rgb};
 use std::path::Path;
 
@@ -157,7 +157,7 @@ fn encode_mp4(tmp_dir: &Path, out: &Path, fps: f32) -> std::io::Result<()> {
 }
 
 fn encode_gif(tmp_dir: &Path, out: &Path, fps: f32) -> std::io::Result<()> {
-    let delay = (100.0 / fps.max(0.1)).round() as i32;
+    let _delay = (100.0 / fps.max(0.1)).round() as i32;
     let status = std::process::Command::new("ffmpeg")
         .args([
             "-hide_banner", "-loglevel", "error", "-y",

@@ -1,12 +1,9 @@
 //! Graphical user interface built with egui.
 
 use crate::app::App;
-use crate::export;
-use crate::fonts::FontManager;
 use crate::settings::{
     AppMode, CharacterSet, ColorMode, ColorPreset, DensityPreset, FontStyle, RgbColor,
 };
-use crate::video::VideoDecoder;
 use egui::*;
 
 pub fn draw_ui(app: &mut App, ctx: &Context) {
@@ -134,7 +131,7 @@ fn draw_sidebar(app: &mut App, ui: &mut Ui) {
     // Character set
     ui.collapsing(ec("Character set"), |ui| {
         ui.label(ec("Alphabet"));
-        egui::ComboBox::from_id_source("charset")
+        egui::ComboBox::from_id_salt("charset")
             .selected_text(app.settings.conversion.character_set.label())
             .show_ui(ui, |ui| {
                 for set in [
@@ -179,7 +176,7 @@ fn draw_sidebar(app: &mut App, ui: &mut Ui) {
     // Font selection
     ui.collapsing(ec("Font"), |ui| {
         ui.label(ec("Style"));
-        egui::ComboBox::from_id_source("font")
+        egui::ComboBox::from_id_salt("font")
             .selected_text(app.settings.conversion.font_style.label())
             .show_ui(ui, |ui| {
                 for style in FontStyle::all() {
@@ -245,7 +242,7 @@ fn draw_sidebar(app: &mut App, ui: &mut Ui) {
             ColorMode::FullColor,
             ec("Full Color"),
         );
-        egui::ComboBox::from_id_source("color_preset")
+        egui::ComboBox::from_id_salt("color_preset")
             .selected_text(app.settings.conversion.color_preset.label())
             .show_ui(ui, |ui| {
                 for preset in [
@@ -400,9 +397,12 @@ fn draw_image_central(app: &mut App, ui: &mut Ui) {
         ui.vertical(|ui| {
             ui.label(ec("Original"));
             if let Some(tex) = &app.original_texture {
-                ui.allocate_ui(Vec2::new(420.0, 320.0), |ui| {
-                    ui.image(tex);
-                });
+                let avail = ui.available_size_before_wrap();
+                ui.add(
+                    egui::Image::new(tex)
+                        .max_size(avail)
+                        .fit_to_original_size(1.0),
+                );
             } else if let Some(img) = &app.loaded_image {
                 ui.label(ec(format!("{}x{}", img.width, img.height)));
             }
@@ -412,9 +412,12 @@ fn draw_image_central(app: &mut App, ui: &mut Ui) {
         ui.vertical(|ui| {
             ui.label(ec("ASCII output"));
             if let Some(tex) = &app.ascii_texture {
-                ui.allocate_ui(Vec2::new(420.0, 320.0), |ui| {
-                    ui.image(tex);
-                });
+                let avail = ui.available_size_before_wrap();
+                ui.add(
+                    egui::Image::new(tex)
+                        .max_size(avail)
+                        .fit_to_original_size(1.0),
+                );
             } else {
                 ui.label(ec("Generating..."));
             }
@@ -447,7 +450,12 @@ fn draw_video_central(app: &mut App, ui: &mut Ui) {
 
     // Video preview
     if let Some(tex) = &app.video_frame_texture {
-        ui.image(tex);
+        let avail = ui.available_size_before_wrap();
+        ui.add(
+            egui::Image::new(tex)
+                .max_size(avail)
+                .fit_to_original_size(1.0),
+        );
     } else {
         ui.label(ec("Decoding frame..."));
     }

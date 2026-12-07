@@ -7,8 +7,8 @@ pub mod brightness;
 pub mod mapping;
 pub mod color;
 
-use crate::settings::{AppMode, CharacterSet, ColorMode, ConversionSettings};
-use image::{GenericImageView, GrayImage, ImageBuffer, RgbImage};
+use crate::settings::{ColorMode, ConversionSettings};
+use image::{GrayImage, ImageBuffer, RgbImage};
 use rayon::prelude::*;
 
 /// Result of converting a single frame/image to ASCII.

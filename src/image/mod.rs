@@ -1,8 +1,7 @@
 //! Image loading and preprocessing.
 
 use image::imageops::FilterType;
-use image::{DynamicImage, ImageFormat, RgbImage};
-use std::io::Cursor;
+use image::{ImageFormat, RgbImage};
 
 /// Load an image from a file path into an RGB buffer.
 pub fn load_image(path: &std::path::Path) -> Result<RgbImage, ImageError> {

@@ -4,10 +4,9 @@ use crate::converter::{AsciiFrame, Converter};
 use crate::export;
 use crate::fonts::FontManager;
 use crate::image::LoadedImage;
-use crate::settings::{AppMode, AppSettings, ColorMode, ConversionSettings};
+use crate::settings::{AppMode, AppSettings, ConversionSettings};
 use crate::video::{frame_to_ascii, VideoDecoder};
 use egui::{ColorImage, TextureHandle, TextureOptions};
-use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -79,7 +78,7 @@ impl App {
         let settings = AppSettings::load();
         let last_settings = settings.conversion.clone();
         cc.egui_ctx.set_visuals(egui::Visuals::dark());
-        let mut fonts = FontManager::new();
+        let fonts = FontManager::new();
         fonts.apply_to_context(&cc.egui_ctx);
 
         let mut app = Self {
@@ -216,9 +215,8 @@ impl App {
         *job.status.lock().unwrap() = "Converting video...".into();
 
         let mut frames_out: Vec<AsciiFrame> = Vec::new();
-        let mut converter = Converter::new(&settings);
+        let converter = Converter::new(&settings);
         let info = decoder.info();
-        let frame_size = (info.width * info.height * 3) as usize;
 
         let result = decoder.for_each_frame(|idx, rgb| {
             if !job.running.load(Ordering::SeqCst) {
