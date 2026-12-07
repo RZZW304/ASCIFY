@@ -48,22 +48,24 @@ fn draw_bottom_panel(app: &mut App, ui: &mut Ui) {
             ui.label(ec("File: "));
             ui.monospace(path.as_str());
         }
-        ui.separator();
-        ui.label(ec("Status: "));
-        ui.label(&app.status_message);
     });
-    ui.horizontal(|ui| {
-        ui.label(ec("Progress: "));
-        let progress = *app.job.progress.lock().unwrap();
-        ui.add(ProgressBar::new(progress).desired_width(200.0));
-        if app.job.running.load(std::sync::atomic::Ordering::SeqCst) {
+    if app.job.running.load(std::sync::atomic::Ordering::SeqCst) {
+        ui.horizontal(|ui| {
+            ui.label(ec("Progress: "));
+            let progress = *app.job.progress.lock().unwrap();
+            ui.add(ProgressBar::new(progress).desired_width(200.0));
             if ui.button(ec("Cancel")).clicked() {
                 app.cancel_conversion();
             }
-        }
-        ui.separator();
-        ui.label(ec(&*app.job.status.lock().unwrap()));
-    });
+            ui.separator();
+            ui.label(ec(&*app.job.status.lock().unwrap()));
+        });
+    } else {
+        ui.horizontal(|ui| {
+            ui.label(ec("Status: "));
+            ui.label(&app.status_message);
+        });
+    }
 }
 
 fn draw_sidebar(app: &mut App, ui: &mut Ui) {
@@ -398,7 +400,9 @@ fn draw_image_central(app: &mut App, ui: &mut Ui) {
         ui.vertical(|ui| {
             ui.label(ec("Original"));
             if let Some(tex) = &app.original_texture {
-                ui.image(tex);
+                ui.allocate_ui(Vec2::new(420.0, 320.0), |ui| {
+                    ui.image(tex);
+                });
             } else if let Some(img) = &app.loaded_image {
                 ui.label(ec(format!("{}x{}", img.width, img.height)));
             }
@@ -408,7 +412,9 @@ fn draw_image_central(app: &mut App, ui: &mut Ui) {
         ui.vertical(|ui| {
             ui.label(ec("ASCII output"));
             if let Some(tex) = &app.ascii_texture {
-                ui.image(tex);
+                ui.allocate_ui(Vec2::new(420.0, 320.0), |ui| {
+                    ui.image(tex);
+                });
             } else {
                 ui.label(ec("Generating..."));
             }

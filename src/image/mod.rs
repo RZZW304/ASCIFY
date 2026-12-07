@@ -10,10 +10,21 @@ pub fn load_image(path: &std::path::Path) -> Result<RgbImage, ImageError> {
     load_image_from_bytes(&data)
 }
 
+/// Maximum image dimension on load (prevents GUI freeze on huge images).
+const MAX_LOAD_DIMENSION: u32 = 1200;
+
 /// Load an image from raw bytes (supports PNG, JPG, WEBP, BMP, GIF).
+/// Downsizes images larger than MAX_LOAD_DIMENSION to keep the GUI responsive.
 pub fn load_image_from_bytes(data: &[u8]) -> Result<RgbImage, ImageError> {
     let img = image::load_from_memory(data).map_err(ImageError::Decode)?;
     let rgb = img.to_rgb8();
+    let (w, h) = rgb.dimensions();
+    if w > MAX_LOAD_DIMENSION || h > MAX_LOAD_DIMENSION {
+        let scale = (MAX_LOAD_DIMENSION as f32) / (w.max(h) as f32);
+        let new_w = (w as f32 * scale).round() as u32;
+        let new_h = (h as f32 * scale).round() as u32;
+        return Ok(resize_image(&rgb, new_w, new_h));
+    }
     Ok(rgb)
 }
 
