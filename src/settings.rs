@@ -192,7 +192,7 @@ impl ColorPreset {
 }
 
 /// RGB color.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RgbColor {
     pub r: u8,
     pub g: u8,
@@ -224,7 +224,7 @@ impl Default for RgbColor {
 }
 
 /// Main conversion settings shared between image and video.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ConversionSettings {
     pub app_mode: AppMode,
     pub color_mode: ColorMode,

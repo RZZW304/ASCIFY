@@ -64,6 +64,12 @@ pub struct App {
     pub original_texture: Option<TextureHandle>,
     pub ascii_texture: Option<TextureHandle>,
 
+    // Settings snapshot for dirty-checking (avoid recomputing every frame)
+    last_settings: ConversionSettings,
+
+    // Last video frame index uploaded to a texture (avoid re-uploading every frame)
+    last_video_index: Option<usize>,
+
     // Video export frames collected
     pub export_frames: Option<Vec<AsciiFrame>>,
 }
@@ -71,6 +77,7 @@ pub struct App {
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let settings = AppSettings::load();
+        let last_settings = settings.conversion.clone();
         cc.egui_ctx.set_visuals(egui::Visuals::dark());
         let mut fonts = FontManager::new();
         fonts.apply_to_context(&cc.egui_ctx);
@@ -91,6 +98,8 @@ impl App {
             job: ConversionJob::new(),
             original_texture: None,
             ascii_texture: None,
+            last_settings,
+            last_video_index: None,
             export_frames: None,
         };
         app.recompute_image_ascii();
@@ -159,6 +168,7 @@ impl App {
             Some(d) => d,
             None => return,
         };
+        self.last_video_index = None;
         let info = decoder.info();
         let fps = self.settings.conversion.video_fps;
         let sample_count = 12;
@@ -362,12 +372,17 @@ impl App {
     }
 
     /// Update video preview texture for current frame index.
+    /// Only re-uploads when the frame index actually changed.
     pub fn ensure_video_texture(&mut self, ctx: &egui::Context) {
         if let Some(preview) = &self.video_preview {
+            if self.last_video_index == Some(preview.current_index) {
+                return;
+            }
             if let Some((_, frame)) = preview.frames.get(preview.current_index) {
                 let rgb = export::render_to_rgb(frame, &self.settings.conversion);
                 let tex = Self::upload_texture(ctx, &format!("video_preview_{}", preview.current_index), &rgb);
                 self.video_frame_texture = Some(tex);
+                self.last_video_index = Some(preview.current_index);
             }
         }
     }
@@ -375,6 +390,14 @@ impl App {
 
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // Only recompute the ASCII output when conversion settings actually changed.
+        // This prevents re-converting + re-uploading textures every single frame.
+        if self.settings.conversion != self.last_settings {
+            self.last_settings = self.settings.conversion.clone();
+            self.recompute_image_ascii();
+            self.ascii_texture = None; // force texture re-upload next frame
+        }
+
         // Reapply fonts if settings changed is handled manually.
         crate::gui::draw_ui(self, ctx);
 

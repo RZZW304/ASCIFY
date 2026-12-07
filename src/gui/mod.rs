@@ -389,8 +389,7 @@ fn draw_image_central(app: &mut App, ui: &mut Ui) {
         return;
     }
 
-    // Recompute when settings change (debounce: recompute every frame while idle is fine)
-    app.recompute_image_ascii();
+    // Recompute only happens in App::update when settings actually change.
     app.ensure_original_texture(ui.ctx());
     app.ensure_ascii_texture(ui.ctx());
 
